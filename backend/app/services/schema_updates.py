@@ -85,6 +85,7 @@ def ensure_schema(db, logger):
             logger.warning("Could not add %s.%s (maybe another worker did): %s", table, column, error)
 
     add_missing_model_columns(db, logger)
+    relax_unknown_required_columns(db, logger)
     try:
         db.session.execute(text("UPDATE live_conversations SET status = 'open' WHERE status IS NULL"))
         db.session.commit()
@@ -174,6 +175,38 @@ def add_missing_model_columns(db, logger):
             except Exception as error:
                 db.session.rollback()
                 logger.warning("Could not add %s.%s: %s", table.name, column.name, error)
+
+
+def relax_unknown_required_columns(db, logger):
+    """An older copy of a table can hold a NOT NULL column that the code no longer has (for example
+    service_bookings.contact_name). Every insert then fails with MySQL error 1364 "Field ... doesn't
+    have a default value". Such a column is changed to allow NULL. Nothing is dropped and no data is
+    lost. Columns the models know about, auto-increment columns and columns with a default are left alone.
+    Safe to repeat."""
+    if db.engine.dialect.name != "mysql":
+        return
+    try:
+        rows = db.session.execute(text(
+            "SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE FROM information_schema.columns "
+            "WHERE table_schema = DATABASE() AND IS_NULLABLE = 'NO' AND COLUMN_DEFAULT IS NULL "
+            "AND EXTRA NOT LIKE '%auto_increment%' AND EXTRA NOT LIKE '%GENERATED%'"
+        )).fetchall()
+    except Exception as error:
+        db.session.rollback()
+        logger.warning("Could not check for required columns the code no longer uses: %s", error)
+        return
+
+    known = {t.name: {c.name for c in t.columns} for t in db.metadata.sorted_tables}
+    for table, column, column_type in rows:
+        if table not in known or column in known[table]:
+            continue
+        try:
+            db.session.execute(text(f"ALTER TABLE `{table}` MODIFY `{column}` {column_type} NULL"))
+            db.session.commit()
+            logger.info("Allowed NULL in %s.%s (column is not used by the code)", table, column)
+        except Exception as error:
+            db.session.rollback()
+            logger.warning("Could not relax %s.%s: %s", table, column, error)
 
 
 def sales_import_columns(db, logger):
