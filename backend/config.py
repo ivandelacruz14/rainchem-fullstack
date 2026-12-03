@@ -18,14 +18,11 @@ class Config:
         "?charset=utf8mb4"
     )
 
+    # A hosted database closes idle connections. Without these two settings the next request that
+    # reuses one fails with "MySQL server has gone away" (a 500 in the app).
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
     if DB_SSL_CA:
-        SQLALCHEMY_ENGINE_OPTIONS = {
-            "connect_args": {
-                "ssl": {
-                    "ca": DB_SSL_CA
-                }
-            }
-        }
+        SQLALCHEMY_ENGINE_OPTIONS["connect_args"] = {"ssl": {"ca": DB_SSL_CA}}
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
