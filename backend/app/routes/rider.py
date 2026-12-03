@@ -152,9 +152,13 @@ def scan(order_id):
         return _err("Order not found", 404)
     code = (request.get_json() or {}).get("code")
     if matches_order(order, code):
-        # The order sticker identifies the order. It is not a unit, so nothing is counted here.
-        return jsonify({"accepted": True, "orderConfirmed": True,
-                        "message": f"Order {order.order_number} confirmed", "order": _detail(order)})
+        # The order sticker identifies the order. Once the delivery has started, it also confirms every item.
+        if order.status == "shipped":
+            svc.confirm_all_units(order, current_admin(), code)
+            message = f"Order {order.order_number} confirmed. All items are scanned, so you can take the delivery photo."
+        else:
+            message = f"Order {order.order_number} confirmed"
+        return jsonify({"accepted": True, "orderConfirmed": True, "message": message, "order": _detail(order)})
     if order.status != "shipped":
         return _err("Scan the order sticker to confirm the order. Start the delivery before scanning the items.")
     ok, message, _ = svc.record_scan(order, current_admin(), code)

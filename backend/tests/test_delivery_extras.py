@@ -105,3 +105,22 @@ def test_an_order_past_its_estimated_date_is_flagged(make_order, make_user, make
     assert order.is_overdue is True
     order.estimated_delivery_date = (datetime.utcnow() + timedelta(days=2)).date()
     assert order.is_overdue is False
+
+
+def test_the_order_qr_confirms_every_item_once_the_delivery_started(client, make_order, make_user, make_product, make_admin, admin_login):
+    from test_delivery_rounds import setup_order, start
+    from test_delivery_round4 import upload
+    order, head, rider, other = setup_order(make_order, make_user, make_product, make_admin, admin_login, client)
+    qr = client.get(f"/api/admin/orders/{order.id}/sticker", headers=head).get_json()["sticker"]["qrText"]
+    scan_url = f"/api/rider/{order.id}/scan"
+    # Before the delivery starts, the QR only confirms the order. Nothing is counted.
+    first = client.post(scan_url, headers=rider, json={"code": qr})
+    assert first.status_code == 200 and first.get_json()["order"]["missing"]
+    start(client, rider, order)
+    assert client.post(f"/api/rider/{order.id}/deliver", headers=rider).status_code == 400
+    # After it starts, the same QR marks every item as scanned, and the photo and Delivered can follow.
+    second = client.post(scan_url, headers=rider, json={"code": qr})
+    assert second.status_code == 200 and second.get_json()["order"]["missing"] == []
+    assert client.post(f"/api/rider/{order.id}/deliver", headers=rider).status_code == 400   # no photo yet
+    upload(client, rider, order)
+    assert client.post(f"/api/rider/{order.id}/deliver", headers=rider).status_code == 200

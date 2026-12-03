@@ -40,10 +40,25 @@ def missing(order):
     for pid, qty in need.items():
         if got.get(pid, 0) < qty:
             name = next((i.product_name for i in order.items if i.product_id == pid), "")
-            product = db.session.get(Product, pid)
-            out.append({"productId": pid, "name": name, "required": qty, "scanned": got.get(pid, 0),
-                        "barcodeSet": bool(product and product.barcode)})
+            out.append({"productId": pid, "name": name, "required": qty, "scanned": got.get(pid, 0)})
     return out
+
+
+def confirm_all_units(order, rider, code):
+    """Scanning the order's own QR code or barcode confirms every unit still waiting for a scan.
+    It is recorded unit by unit, so the delivery history and the "all items scanned" check work as usual.
+    Returns how many units were added."""
+    need, got = required(order), accepted(order)
+    now = datetime.utcnow()
+    added = 0
+    for pid, qty in need.items():
+        for _ in range(max(qty - got.get(pid, 0), 0)):
+            db.session.add(OrderScan(order_id=order.id, product_id=pid, rider_id=rider.id, code=(code or "")[:64],
+                                     result="accepted", reason="Order sticker scanned", scanned_at=now))
+            added += 1
+    if added:
+        db.session.commit()
+    return added
 
 
 def record_scan(order, rider, code):
@@ -61,16 +76,3 @@ def record_scan(order, rider, code):
                              result=result, reason=reason, scanned_at=datetime.utcnow()))
     db.session.commit()
     return result == "accepted", reason or f"{product.name} verified", product
-
-
-def confirm_package_scan(order, rider, code):
-    """The order sticker is the QR code of the whole package. Scanning it confirms every unit that is still
-    missing, so the rider does not need a separate barcode for each item. Each unit is still recorded."""
-    got = accepted(order)
-    now = datetime.utcnow()
-    for pid, qty in required(order).items():
-        for _ in range(max(0, qty - got.get(pid, 0))):
-            db.session.add(OrderScan(order_id=order.id, product_id=pid, rider_id=rider.id, code=(code or "")[:64],
-                                     result="accepted", reason="Confirmed by the order sticker", scanned_at=now))
-    db.session.commit()
-

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
 import { useToast } from "../../context/ToastContext";
+import { useConfirm } from "../../context/ConfirmContext";
 import { formatDate, peso } from "../../utils/format";
 import { PRESETS, presetRange, salePrice } from "../sales/salePresets";
 
@@ -17,6 +18,7 @@ function dateText(iso) {
 
 export default function AdminSales() {
   const showToast = useToast();
+  const confirm = useConfirm();
   const [sales, setSales] = useState([]);
   const [products, setProducts] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -74,7 +76,7 @@ export default function AdminSales() {
 
   async function endSale(sale) {
     const text = sale.status === "active" ? "End this sale now? Customers will see the regular price again." : "Cancel this scheduled sale?";
-    if (!window.confirm(text)) return;
+    if (!(await confirm({ title: sale.status === "active" ? "End this sale?" : "Cancel this sale?", message: text, confirmLabel: sale.status === "active" ? "End sale" : "Cancel sale", danger: true }))) return;
     try {
       await client.post(`/api/admin/sales/${sale.id}/end`);
       showToast(sale.status === "active" ? "Sale ended" : "Sale cancelled", "success");

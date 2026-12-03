@@ -317,3 +317,48 @@ tr.row-flag td { background: var(--bad-bg); }
 /* New-order alert at the top of the console */
 .admin-alert { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; background: rgba(224, 49, 69, 0.14); border: 1px solid var(--red-700); color: var(--ink); }
 .admin-alert-link { margin-left: auto; color: var(--red-700); font-weight: 700; text-decoration: underline; }
+
+/* ---------- Admin polish: keyboard focus, touch targets, consistent headers and tables ---------- */
+.admin-skip-link { position: absolute; left: -9999px; top: 8px; z-index: 900; padding: 10px 14px; border-radius: 8px; background: var(--red-700); color: #fff; font-weight: 700; }
+.admin-skip-link:focus { left: 12px; }
+.admin-main:focus { outline: none; }
+
+/* A visible ring for every control when using the keyboard. */
+.admin-shell :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.overlay :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--red-700); outline-offset: 2px; border-radius: 6px;
+}
+.admin-sidebar :is(a, button):focus-visible { outline-color: #fff; }
+
+/* Bigger tap targets for icon buttons and small buttons. */
+.icon-action { min-width: 36px; min-height: 36px; }
+.admin-shell .btn-sm { min-height: 36px; }
+@media (pointer: coarse) {
+  .icon-action { min-width: 44px; min-height: 44px; }
+  .admin-shell .btn-sm { min-height: 44px; }
+  .admin-nav-link, .tab-btn, .dm-tab, .dc-tab { min-height: 44px; }
+}
+
+/* Sidebar: clearer current page and hover. */
+.admin-nav-link { transition: background 0.12s, color 0.12s; }
+.admin-nav-link.active { box-shadow: inset 3px 0 0 #fff; }
+.admin-nav-group-btn:hover { color: #fff; }
+
+/* Page header: the title on the left, buttons on the right. */
+.admin-topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.panel-title { margin: 0; font-size: 16px; }
+.panel-figures { text-align: right; font-size: 13px; }
+.panel-figures strong { display: block; font-size: 15px; }
+
+/* Tables: easier to scan. */
+table.admin-table tbody tr:hover td, .dc-table tbody tr:hover td, .dm-table tbody tr:hover td { background: var(--fog); }
+table.admin-table td, .dc-table td, .dm-table td { font-variant-numeric: tabular-nums; }
+
+/* Same look for loading and empty states everywhere. */
+.admin-shell .loading-state { justify-content: flex-start; }
+.admin-shell .empty-state { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 32px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); }
+.admin-shell .empty-state strong { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *, .admin-sidebar { transition: none !important; animation-duration: 0.01ms !important; }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import client from "../../api/client";
 import { useToast } from "../../context/ToastContext";
+import { useConfirm } from "../../context/ConfirmContext";
 import { formatDate, peso } from "../../utils/format";
 
 const EMPTY_AREA = { name: "", price: "", isAvailable: true, notes: "" };
@@ -31,6 +32,7 @@ function AreaRows({ areas, onChange }) {
 
 export default function AdminServices() {
   const showToast = useToast();
+  const confirm = useConfirm();
   const [tab, setTab] = useState("services");
   const [services, setServices] = useState([]);
   const [bookings, setBookings] = useState([]);
@@ -87,7 +89,7 @@ export default function AdminServices() {
   }
 
   async function remove(service) {
-    if (!window.confirm(`Delete "${service.name}"? This cannot be undone.`)) return;
+    if (!(await confirm({ title: "Delete service?", message: `Delete "${service.name}"? This cannot be undone.`, confirmLabel: "Delete", danger: true }))) return;
     try {
       await client.delete(`/api/admin/services/${service.id}`);
       showToast("Service deleted", "success");

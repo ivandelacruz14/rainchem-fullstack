@@ -43,32 +43,33 @@ export default function CodRemittance() {
   }
 
   if (error) return <div className="alert alert-error" role="alert">{error}</div>;
-  if (!data) return <p className="field-hint">Loading the cash report...</p>;
+  if (!data) return <div className="loading-state" role="status"><span className="spinner" /> Loading the cash report...</div>;
 
   return (
-    <div className="dc-page">
-      <header>
-        <p className="eyebrow">Sales and orders</p>
-        <h1>Cash on Delivery</h1>
-        <p className="field-hint">The rider records the cash at the door. When the rider hands it to the office, tick the orders and press Mark as received.</p>
-      </header>
-
-      <div className="rd-cards" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-        <div className="admin-panel" style={{ padding: 14 }}><span className="muted">Collected by riders</span><h2>{peso(data.totals.collected)}</h2></div>
-        <div className="admin-panel" style={{ padding: 14 }}><span className="muted">Received by the office</span><h2>{peso(data.totals.remitted)}</h2></div>
-        <div className="admin-panel" style={{ padding: 14 }}><span className="muted">Still with riders</span><h2>{peso(data.totals.outstanding)}</h2></div>
+    <div>
+      <div className="admin-topbar">
+        <div>
+          <h1>Cash on Delivery</h1>
+          <p>The rider records the cash at the door. When the rider hands it to the office, tick the orders and press Mark as received.</p>
+        </div>
       </div>
 
-      {data.riders.length === 0 && <p className="field-hint">No riders yet. Add one in Admin Accounts with the Rider role.</p>}
+      <div className="stat-grid">
+        <div className="stat-box"><div className="label">Collected by riders</div><div className="value">{peso(data.totals.collected)}</div></div>
+        <div className="stat-box"><div className="label">Received by the office</div><div className="value">{peso(data.totals.remitted)}</div></div>
+        <div className="stat-box"><div className="label">Still with riders</div><div className="value">{peso(data.totals.outstanding)}</div></div>
+      </div>
+
+      {data.riders.length === 0 && <div className="empty-state"><strong>No riders yet</strong><span>Add one in Admin Accounts with the Rider role.</span></div>}
 
       {data.riders.map((rider) => (
-        <section key={rider.riderId} className="admin-panel" style={{ padding: 16, display: "grid", gap: 10 }} aria-label={`Cash of ${rider.riderName}`}>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+        <section key={rider.riderId} className="admin-panel" aria-label={`Cash of ${rider.riderName}`}>
+          <div className="panel-head">
             <div>
-              <h2 style={{ margin: 0 }}>{rider.riderName}{!rider.isActive && <span className="pill pill-low"> Disabled</span>}</h2>
+              <h3 className="panel-title">{rider.riderName}{!rider.isActive && <span className="pill pill-low"> Disabled</span>}</h3>
               <span className="muted">{rider.phone || "No phone number"} · Delivered {rider.delivered} · Failed {rider.failed}</span>
             </div>
-            <div style={{ textAlign: "right" }}>
+            <div className="panel-figures">
               <div>Collected {peso(rider.collected)} · Received {peso(rider.remitted)}</div>
               <strong>Still with the rider: {peso(rider.outstanding)}</strong>
             </div>
@@ -95,7 +96,7 @@ export default function CodRemittance() {
                   </tbody>
                 </table>
               </div>
-              <div>
+              <div className="form-actions">
                 <button type="button" className="btn btn-primary btn-sm" disabled={busy || !rider.pending.some((o) => picked[o.id])}
                   onClick={() => receive(rider.pending.filter((o) => picked[o.id]).map((o) => o.id))}>
                   Mark selected as received

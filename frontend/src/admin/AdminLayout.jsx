@@ -4,6 +4,7 @@ import client from "../api/client";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import Brand from "../components/Brand";
 import ThemeToggle from "../components/ThemeToggle";
+import { ConfirmProvider } from "../context/ConfirmContext";
 
 const NAV_ITEMS = [
   { group: "Overview", links: [{ to: "/admin", label: "Overview", end: true }] },
@@ -94,6 +95,20 @@ export default function AdminLayout() {
 
   useEffect(() => setSidebarOpen(false), [pathname]);
 
+  // The tab title says which page this is, and Escape closes the menu on a phone.
+  useEffect(() => {
+    const here = NAV_ITEMS.flatMap((s) => s.links).filter((l) => (l.end ? pathname === l.to : pathname.startsWith(l.to)))
+      .sort((a, b) => b.to.length - a.to.length)[0];
+    document.title = `${here ? here.label : "Admin"} | Rainchem Admin`;
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setSidebarOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
+
   useEffect(() => {
     document.body.classList.toggle("no-scroll", sidebarOpen);
     return () => document.body.classList.remove("no-scroll");
@@ -107,9 +122,11 @@ export default function AdminLayout() {
   const allowed = (link) => (link.headOnly ? admin?.isHead : link.permission ? can(link.permission) : true);
 
   return (
+    <ConfirmProvider>
     <div className="admin-shell">
+      <a href="#admin-main" className="admin-skip-link">Skip to content</a>
       <header className="admin-mobilebar">
-        <button type="button" className="btn btn-outline btn-sm" aria-label="Open menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((v) => !v)}>
+        <button type="button" className="btn btn-outline btn-sm" aria-label="Open menu" aria-controls="admin-sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((v) => !v)}>
           &#9776; Menu
         </button>
         <span className="admin-mobilebar-title">Admin Console</span>
@@ -117,7 +134,7 @@ export default function AdminLayout() {
 
       {sidebarOpen && <div className="admin-backdrop" onClick={() => setSidebarOpen(false)} />}
 
-      <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`}>
+      <aside id="admin-sidebar" className={`admin-sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Admin menu">
         <div className="brand"><Brand height={90} onDark /></div>
         {NAV_ITEMS.map((section) => {
           const links = section.links.filter(allowed);
@@ -158,7 +175,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <main className="admin-main">
+      <main id="admin-main" className="admin-main" tabIndex={-1}>
         {ordersWaiting > 0 && (
           <div className="admin-alert" role="alert">
             <strong>{ordersWaiting} new order{ordersWaiting === 1 ? "" : "s"} waiting for your confirmation.</strong>
@@ -185,5 +202,6 @@ export default function AdminLayout() {
         </div>
       )}
     </div>
+    </ConfirmProvider>
   );
 }

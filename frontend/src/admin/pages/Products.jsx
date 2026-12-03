@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import client from "../../api/client";
 import { peso } from "../../utils/format";
 import { useToast } from "../../context/ToastContext";
+import { useConfirm } from "../../context/ConfirmContext";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 
 const CATEGORIES = ["Oils & Fluids", "Coolant", "Filters", "Brakes", "Accessories"];
@@ -38,6 +39,7 @@ export default function Products() {
   const [pendingImage, setPendingImage] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const showToast = useToast();
+  const confirm = useConfirm();
   const { admin } = useAdminAuth();
 
   function loadProducts() {
@@ -119,7 +121,7 @@ if (!form.stock || isNaN(parseInt(form.stock))) {
     const text = admin?.isHead
       ? "Delete this product? This cannot be undone."
       : "Ask the Head Admin to delete this product? Nothing is deleted until they approve.";
-    if (!window.confirm(text)) return;
+    if (!(await confirm({ title: "Delete product?", message: text, confirmLabel: "Delete", danger: true }))) return;
     try {
       const res = await client.delete(`/api/products/${id}`);
       showToast(res.status === 202 ? res.data.message : "Product deleted", "success");

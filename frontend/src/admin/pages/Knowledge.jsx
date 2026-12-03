@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import client from "../../api/client";
 import { formatDate } from "../../utils/format";
 import { useToast } from "../../context/ToastContext";
+import { useConfirm } from "../../context/ConfirmContext";
 
 const CATEGORIES = ["Oil & Maintenance", "Coolant", "Orders & Shipping", "Services", "Brakes", "Maintenance", "General"];
 const TABS = ["All", "Pending", "Approved"];
@@ -11,6 +12,7 @@ export default function Knowledge() {
   const [tab, setTab] = useState("All");
   const [form, setForm] = useState(null);
   const showToast = useToast();
+  const confirm = useConfirm();
 
   function load() {
     const status = tab === "All" ? undefined : tab;
@@ -45,7 +47,7 @@ export default function Knowledge() {
   }
 
   async function handleDelete(id) {
-    if (!window.confirm("Delete this knowledge entry?")) return;
+    if (!(await confirm({ title: "Delete entry?", message: "Delete this knowledge entry? This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     await client.delete(`/api/admin/knowledge/${id}`);
     showToast("Knowledge entry deleted", "error");
     load();

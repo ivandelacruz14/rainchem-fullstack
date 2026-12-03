@@ -275,6 +275,7 @@ export default function RiderDeliveries() {
                 <>
                   <div className="rd-step">
                     <h3><span>1</span> Scan every item</h3>
+                    <p className="rd-hint">Scanning the order sticker confirms every item. You can also scan each item barcode.</p>
                     {detail.missing && detail.missing.length > 0 ? (
                       <ul className="rd-missing">
                         {detail.missing.map((m) => <li key={m.name}>{m.name}: {m.scanned} of {m.required} scanned</li>)}
@@ -283,10 +284,10 @@ export default function RiderDeliveries() {
                     {scanning ? (
                       <ScanConfirm onDetected={(code) => { setScanning(false); scanUnit(code); }} onClose={() => setScanning(false)} />
                     ) : (
-                      <button type="button" className="btn btn-outline btn-block rd-big" onClick={() => setScanning(true)} disabled={busy}>Scan QR or barcode</button>
+                      <button type="button" className="btn btn-outline btn-block rd-big" onClick={() => setScanning(true)} disabled={busy}>Scan order QR or item barcode</button>
                     )}
                     <form className="rd-scan-form" onSubmit={(e) => { e.preventDefault(); scanUnit(scanCode); }}>
-                      <input aria-label="Scanned code" autoComplete="off" value={scanCode} placeholder="Or type the code, or use a barcode scanner"
+                      <input aria-label="Scanned code" autoComplete="off" value={scanCode} placeholder="Or type the order or item code"
                         onChange={(e) => setScanCode(e.target.value)} />
                       <button type="submit" className="btn btn-outline" disabled={busy || !scanCode.trim()}>Add</button>
                     </form>
@@ -297,7 +298,7 @@ export default function RiderDeliveries() {
                     {detail.hasProof ? (
                       <p className="rd-ok">The photo is sent and saved.</p>
                     ) : !allScanned ? (
-                      <p className="rd-hint rd-locked">Scan every item first. The photo button appears here when all items are scanned.</p>
+                      <p className="rd-hint rd-locked">Scan the order QR (or every item) first. The photo button appears here right after.</p>
                     ) : (
                       <>
                         <p className="rd-hint">Take a clear photo of the item at the delivery location, with the customer's signature visible.</p>
