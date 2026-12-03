@@ -6,6 +6,7 @@ from app.models import ChangeRequest, Product
 from app.services import change_requests
 from app.services import product_changes as changes
 from app.services.catalog import serialize_product, serialize_products
+from app.services.pagination import page_args, page_slice, wants_page
 from app.services.reviews import reviews_for_product
 from app.utils.auth_decorators import current_admin, require_permission
 
@@ -38,7 +39,17 @@ def list_manageable_products():
     """The catalog for the admin screen, with how many changes are waiting for approval."""
     admin = current_admin()
     query = Product.query.filter(Product.category != "Services")
-    products = serialize_products(query.order_by(Product.id).all(), admin_view=True)
+    search = (request.args.get("search") or "").strip()
+    if search:
+        query = query.filter(Product.name.ilike(f"%{search}%"))
+    meta = None
+    if wants_page():
+        # One page at a time, newest product first. The database returns only these rows (and their photos).
+        page, per_page = page_args()
+        rows, meta = page_slice(query.order_by(Product.id.desc()), page, per_page)
+    else:
+        rows = query.order_by(Product.id).all()
+    products = serialize_products(rows, admin_view=True)
     pending = db.session.query(ChangeRequest.product_id, func.count(ChangeRequest.id)).filter(
         ChangeRequest.status == "pending", ChangeRequest.product_id.isnot(None)
     )
@@ -47,7 +58,10 @@ def list_manageable_products():
     counts = dict(pending.group_by(ChangeRequest.product_id).all())
     for product in products:
         product["pendingRequests"] = counts.get(product["id"], 0)
-    return jsonify({"products": products})
+    body = {"products": products}
+    if meta:
+        body["page"] = meta
+    return jsonify(body)
 
 
 @products_bp.get("/<int:product_id>")

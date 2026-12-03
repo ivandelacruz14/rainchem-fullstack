@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import client from "../../api/client";
 import { formatDate } from "../../utils/format";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const CATEGORIES = ["Oil & Maintenance", "Coolant", "Orders & Shipping", "Services", "Brakes", "Maintenance", "General"];
 const TABS = ["All", "Pending", "Approved"];
@@ -53,6 +55,10 @@ export default function Knowledge() {
     load();
   }
 
+  // Newest entry first, ten to a page.
+  const newest = useMemo(() => newestFirst(entries, "createdAt"), [entries]);
+  const { rows, page, pages, total, setPage } = usePaged(newest, { resetKey: tab });
+
   const pendingCount = entries.filter((e) => e.status === "pending").length;
   const ranked = [...entries].filter((e) => e.status === "approved").sort((a, b) => b.hits - a.hits).slice(0, 8);
   const maxHits = Math.max(1, ...ranked.map((e) => e.hits));
@@ -72,7 +78,7 @@ export default function Knowledge() {
               </button>
             ))}
           </div>
-          {entries.map((entry) => (
+          {rows.map((entry) => (
             <div className="faq-item" key={entry.id}>
               <div className="faq-item-top">
                 <div>
@@ -90,6 +96,7 @@ export default function Knowledge() {
               <div className="faq-meta"><span>Asked {entry.hits} time{entry.hits === 1 ? "" : "s"}</span><span>Added {formatDate(entry.createdAt).split(",")[0]}</span></div>
             </div>
           ))}
+          <Pager page={page} pages={pages} total={total} onChange={setPage} />
         </div>
         <div className="admin-panel">
           <div className="panel-head"><div><h3 style={{ margin: 0 }}>Most Frequently Asked</h3><p style={{ margin: "2px 0 0", fontSize: 12.5, color: "var(--soft)" }}>Ranked by how often users trigger this answer</p></div></div>

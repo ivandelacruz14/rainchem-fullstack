@@ -4,6 +4,8 @@ import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
 import { formatDate, peso } from "../../utils/format";
 import { PRESETS, presetRange, salePrice } from "../sales/salePresets";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const QUICK_PERCENTS = [10, 20, 30, 50];
 const STATUS_LABELS = { active: "Running now", scheduled: "Scheduled", ended: "Ended" };
@@ -34,7 +36,9 @@ export default function AdminSales() {
     client.get("/api/products/manage").then((res) => setProducts(res.data.products));
   }, []);
 
-  const visible = sales.filter((s) => filter === "all" || s.status === filter);
+  // Newest sale first, ten to a page.
+  const visible = useMemo(() => newestFirst(sales).filter((s) => filter === "all" || s.status === filter), [sales, filter]);
+  const { rows, page, pages, total, setPage } = usePaged(visible, { resetKey: filter });
   const counts = useMemo(() => Object.fromEntries(["active", "scheduled", "ended"].map((k) => [k, sales.filter((s) => s.status === k).length])), [sales]);
 
   function update(patch) {
@@ -115,7 +119,7 @@ export default function AdminSales() {
             <tbody>
               {visible.length === 0 ? (
                 <tr><td colSpan={7}>No sales here yet. Press New Sale to add one.</td></tr>
-              ) : visible.map((s) => (
+              ) : rows.map((s) => (
                 <tr key={s.id}>
                   <td data-label="Product" className="cell-name">{s.productName}{s.label && <div className="muted">{s.label}</div>}</td>
                   <td data-label="Regular">{peso(s.originalPrice)}</td>
@@ -133,6 +137,7 @@ export default function AdminSales() {
             </tbody>
           </table>
         </div>
+        <Pager page={page} pages={pages} total={total} onChange={setPage} />
       </div>
 
       {form && (

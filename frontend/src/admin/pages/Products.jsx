@@ -4,6 +4,7 @@ import { peso } from "../../utils/format";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useAdminAuth } from "../../context/AdminAuthContext";
+import Pager from "../../components/Pager";
 
 const CATEGORIES = ["Oils & Fluids", "Coolant", "Filters", "Brakes", "Accessories"];
 const emptyForm = { name: "", category: CATEGORIES[0], price: "", stock: "", sku: "", packSize: "", barcode: "", stockReason: "", shortDesc: "", description: "", specs: "", benefits: "", usage: "" };
@@ -33,6 +34,8 @@ function resizeImage(file) {
 export default function Products() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [imagePreview, setImagePreview] = useState(null);
@@ -42,12 +45,19 @@ export default function Products() {
   const confirm = useConfirm();
   const { admin } = useAdminAuth();
 
+  // The server sends ten products at a time, newest first, so a long catalog opens quickly.
   function loadProducts() {
-    client.get("/api/products/manage").then((res) => {
+    client.get("/api/products/manage", { params: { page, perPage: 10, search: search.trim() || undefined } }).then((res) => {
       setProducts(res.data.products);
+      setMeta(res.data.page || null);
+      if (res.data.products.length === 0 && page > 1) setPage(page - 1);
     });
   }
-  useEffect(loadProducts, []);
+  useEffect(() => {
+    const timer = setTimeout(loadProducts, search ? 300 : 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, search]);
 
 
   function openAdd() {
@@ -131,7 +141,7 @@ if (!form.stock || isNaN(parseInt(form.stock))) {
     }
   }
 
-  const filtered = products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()));
+
 
   return (
     <div>
@@ -144,14 +154,14 @@ if (!form.stock || isNaN(parseInt(form.stock))) {
         <div className="panel-head">
           <div className="search-input">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-            <input placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input placeholder="Search products..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           </div>
         </div>
         <div className="table-wrap">
           <table className="admin-table stack">
             <thead><tr><th></th><th>Product</th><th>Category</th><th>SKU</th><th>Price</th><th>Stock</th><th>Reviews</th><th></th></tr></thead>
             <tbody>
-              {filtered.map((p) => (
+              {products.map((p) => (
                 <tr key={p.id}>
                   <td data-label="Photo">
                     <div style={{ width: 40, height: 40, borderRadius: 6, overflow: "hidden", background: "var(--red-100)" }}>
@@ -175,6 +185,7 @@ if (!form.stock || isNaN(parseInt(form.stock))) {
             </tbody>
           </table>
         </div>
+        {meta && <Pager page={meta.page} pages={meta.pages} total={meta.total} onChange={setPage} />}
       </div>
 
       {showForm && (

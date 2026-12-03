@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const TYPE_LABELS = { restock: "Restock soon", prioritize: "Prioritize", promote: "Needs promotion" };
 const TREND_LABELS = { up: "Rising", down: "Slowing", flat: "Steady" };
@@ -14,7 +16,11 @@ export default function InsightsPanel() {
   }, []);
 
   const { data } = state;
-  const estimates = data ? data.products.filter((p) => p.status === "estimate") : [];
+  const estimates = useMemo(
+    () => newestFirst(data ? data.products.filter((p) => p.status === "estimate") : [], null, "productId"),
+    [data],
+  );
+  const estimateList = usePaged(estimates);
 
   return (
     <div className="admin-panel">
@@ -53,7 +59,7 @@ export default function InsightsPanel() {
               <table className="admin-table stack">
                 <thead><tr><th>Product</th><th>Trend</th><th>Est. per week</th><th>Est. next 30 days</th><th>Likely range</th><th>In stock</th><th>Stock lasts</th></tr></thead>
                 <tbody>
-                  {estimates.map((p) => (
+                  {estimateList.rows.map((p) => (
                     <tr key={p.productId}>
                       <td data-label="Product" className="cell-name">{p.name}</td>
                       <td data-label="Trend">{TREND_LABELS[p.trend]}</td>
@@ -66,6 +72,7 @@ export default function InsightsPanel() {
                   ))}
                 </tbody>
               </table>
+              <Pager page={estimateList.page} pages={estimateList.pages} total={estimateList.total} onChange={estimateList.setPage} />
             </div>
           )}
 

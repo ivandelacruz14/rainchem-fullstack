@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
+import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { useAdminAuth } from "../../context/AdminAuthContext";
@@ -48,6 +50,11 @@ export default function DeliveryManagement() {
 
   const reload = () => setRefresh((n) => n + 1);
 
+  // Newest first, ten to a page. A failed or delivered row is dated by when that happened.
+  const dateKey = { awaiting: "failedAt", rescheduled: "failedAt", delivered: "deliveredAt" }[tab];
+  const sorted = useMemo(() => newestFirst(items, dateKey), [items, dateKey]);
+  const { rows, page, pages, total, setPage } = usePaged(sorted, { resetKey: tab });
+
   return (
     <div className="dm-page">
       <header className="dm-header">
@@ -77,7 +84,7 @@ export default function DeliveryManagement() {
 
       {items && items.length > 0 && tab === "send" && (
         <Table headers={["Order", "Customer", "Status", "Payment", "Cash to collect", "Sticker", "Rider"]}>
-          {items.map((o) => (
+          {rows.map((o) => (
             <tr key={o.id}>
               <td className="dm-strong">{o.orderNumber}</td>
               <td>{o.customerName}<div className="dm-muted">{o.customerPhone}</div></td>
@@ -93,7 +100,7 @@ export default function DeliveryManagement() {
 
       {items && items.length > 0 && tab === "riders" && (
         <Table headers={["Order", "Customer", "Rider", "Estimated date", "Status", "Cash to collect", "Sticker"]}>
-          {items.map((o) => (
+          {rows.map((o) => (
             <tr key={o.id}>
               <td className="dm-strong">{o.orderNumber}</td>
               <td>{o.customerName}</td>
@@ -113,7 +120,7 @@ export default function DeliveryManagement() {
 
       {items && items.length > 0 && tab === "awaiting" && (
         <Table headers={["Order", "Customer", "Rider", "Reason", "Failed on", "Action"]}>
-          {items.map((i) => (
+          {rows.map((i) => (
             <tr key={i.orderId}>
               <td className="dm-strong">{i.orderNumber}</td>
               <td>{i.customerName}<div className="dm-muted">{i.customerPhone}</div></td>
@@ -128,7 +135,7 @@ export default function DeliveryManagement() {
 
       {items && items.length > 0 && tab === "rescheduled" && (
         <Table headers={["Order", "Customer", "Rider", "New delivery date", "Reason"]}>
-          {items.map((i) => (
+          {rows.map((i) => (
             <tr key={i.orderId}>
               <td className="dm-strong">{i.orderNumber}</td>
               <td>{i.customerName}</td>
@@ -142,7 +149,7 @@ export default function DeliveryManagement() {
 
       {items && items.length > 0 && tab === "delivered" && (
         <Table headers={["Order", "Customer", "Rider", "Total", "Payment", "Delivered", "Note", "Photo"]}>
-          {items.map((o) => (
+          {rows.map((o) => (
             <tr key={o.id}>
               <td className="dm-strong">{o.orderNumber}</td>
               <td>{o.customerName || "-"}</td>
@@ -156,6 +163,8 @@ export default function DeliveryManagement() {
           ))}
         </Table>
       )}
+
+      {items && items.length > 0 && <Pager page={page} pages={pages} total={total} onChange={setPage} />}
     </div>
   );
 }

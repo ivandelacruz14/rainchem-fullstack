@@ -1,5 +1,8 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useMemo } from "react";
 import { peso } from "../../utils/format";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 function Change({ value }) {
   if (value === null || value === undefined) return <span className="muted">n/a</span>;
@@ -25,6 +28,9 @@ function RankList({ title, rows, empty }) {
 }
 
 export default function ProductSales({ report, onOpenHistory }) {
+  // The full table lists the newest product first, ten to a page. The charts and rankings keep their own order.
+  const newestProducts = useMemo(() => newestFirst(report.products, null, "productId"), [report.products]);
+  const productList = usePaged(newestProducts, { resetKey: `${report.range.previousStart}|${report.range.previousEnd}` });
   const top = report.products.filter((p) => p.units > 0).slice(0, 8).map((p) => ({ name: p.name.length > 24 ? `${p.name.slice(0, 23)}...` : p.name, units: p.units }));
 
   return (
@@ -60,7 +66,7 @@ export default function ProductSales({ report, onOpenHistory }) {
               <tr><th>Product</th><th>Units</th><th>Revenue</th><th>Share</th><th>Units vs previous</th><th>Stock</th><th></th></tr>
             </thead>
             <tbody>
-              {report.products.map((p) => (
+              {productList.rows.map((p) => (
                 <tr key={`${p.productId}-${p.name}`}>
                   <td data-label="Product" className="cell-name">{p.name}{p.discontinued && <span className="muted"> (removed)</span>}</td>
                   <td data-label="Units">{p.units}</td>
@@ -76,6 +82,7 @@ export default function ProductSales({ report, onOpenHistory }) {
             </tbody>
           </table>
         </div>
+        <Pager page={productList.page} pages={productList.pages} total={productList.total} onChange={productList.setPage} />
       </div>
     </>
   );

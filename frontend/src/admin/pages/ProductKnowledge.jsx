@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
 import RecommendationCards from "../../components/chat/RecommendationCards";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatDate } from "../../utils/format";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const FACT_FIELDS = [
   ["viscosity_grades", "Viscosity grades", "10W-40, 20W-50"], ["standards", "Standards and specifications", "API SN, JASO MA2"],
@@ -71,6 +73,9 @@ export default function ProductKnowledge() {
   const [busy, setBusy] = useState(false);
   const [toDelete, setToDelete] = useState(null);
   const [stats, setStats] = useState(null);
+  // Newest document first, ten to a page.
+  const newestDocs = useMemo(() => newestFirst(data?.documents, "createdAt"), [data]);
+  const docs = usePaged(newestDocs, { resetKey: state });
 
   function load() {
     client.get("/api/admin/product-docs", { params: state ? { state } : {} }).then((res) => setData(res.data));
@@ -164,7 +169,7 @@ export default function ProductKnowledge() {
             <tbody>
               {!data ? <tr><td colSpan={6}>Loading...</td></tr> : data.documents.length === 0 ? (
                 <tr><td colSpan={6}>No documents yet. Add a technical data sheet or manufacturer recommendation. Until a verified document exists, the assistant will refer product questions to a person.</td></tr>
-              ) : data.documents.map((d) => (
+              ) : docs.rows.map((d) => (
                 <tr key={d.id}>
                   <td data-label="Document" className="cell-name">{d.title}{d.source && <div className="muted">{d.source}</div>}</td>
                   <td data-label="Product">{d.productName || "-"}</td><td data-label="Type">{d.docTypeLabel}</td><td data-label="Version">{d.version || "-"}</td>
@@ -183,6 +188,7 @@ export default function ProductKnowledge() {
             </tbody>
           </table>
         </div>
+        <Pager page={docs.page} pages={docs.pages} total={docs.total} onChange={docs.setPage} />
       </div>
 
       {editing && (

@@ -9,7 +9,7 @@ import ImportSales from "../sales-records/ImportSales";
 import RecordDetail from "../sales-records/RecordDetail";
 import SalesReports from "../sales-records/SalesReports";
 
-const EMPTY = { q: "", from: "", to: "", product_id: "", category: "", payment_status: "", order_status: "", state: "", source: "", sort: "date", dir: "desc", page: 1, per_page: 25 };
+const EMPTY = { q: "", from: "", to: "", product_id: "", category: "", payment_status: "", order_status: "", state: "", source: "", sort: "date", dir: "desc", page: 1, per_page: 10 };
 const COLUMNS = [
   ["date", "Date and time"], [null, "Order"], [null, "Reference"], ["customer", "Customer"], ["product", "Product"], [null, "SKU"], [null, "Category"],
   ["quantity", "Qty"], ["price", "Unit price"], [null, "Subtotal"], [null, "Discount"], ["total", "Line total"], [null, "Shipping"], ["order_total", "Order total"],

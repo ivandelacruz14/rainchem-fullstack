@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
 import { formatDate, peso } from "../../utils/format";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 export default function ScopedOrders() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState("");
+  // Newest order first, ten to a page.
+  const newestOrders = useMemo(() => newestFirst(orders, "createdAt"), [orders]);
+  const orderList = usePaged(newestOrders);
 
   useEffect(() => {
     client.get("/api/admin/orders")
@@ -31,7 +36,7 @@ export default function ScopedOrders() {
               ) : orders.length === 0 ? (
                 <tr><td colSpan={7}>No orders include your products yet.</td></tr>
               ) : (
-                orders.map((o) => (
+                orderList.rows.map((o) => (
                   <tr key={o.id}>
                     <td data-label="Order" className="mono">{o.orderNumber}</td>
                     <td data-label="Date">{formatDate(o.createdAt)}</td>
@@ -46,6 +51,7 @@ export default function ScopedOrders() {
             </tbody>
           </table>
         </div>
+        <Pager page={orderList.page} pages={orderList.pages} total={orderList.total} onChange={orderList.setPage} />
       </div>
     </div>
   );

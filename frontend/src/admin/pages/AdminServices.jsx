@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
 import { formatDate, peso } from "../../utils/format";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const EMPTY_AREA = { name: "", price: "", isAvailable: true, notes: "" };
 const EMPTY_FORM = { name: "", category: "", description: "", requirements: "", isActive: true, areas: [{ ...EMPTY_AREA }] };
@@ -39,6 +41,11 @@ export default function AdminServices() {
   const [editing, setEditing] = useState(null); // service or "new"
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
+  // Newest first, ten to a page: the service you just added, and the latest requests.
+  const newestServices = useMemo(() => newestFirst(services), [services]);
+  const newestBookings = useMemo(() => newestFirst(bookings, "createdAt"), [bookings]);
+  const serviceList = usePaged(newestServices);
+  const bookingList = usePaged(newestBookings);
 
   function loadServices() {
     client.get("/api/admin/services").then((res) => {
@@ -130,7 +137,8 @@ export default function AdminServices() {
         services.length === 0 ? (
           <div className="admin-panel empty-state">No services yet. Add one and choose the areas where it is offered.</div>
         ) : (
-          services.map((s) => (
+          <>
+          {serviceList.rows.map((s) => (
             <div className="admin-panel" key={s.id}>
               <div className="panel-head">
                 <div>
@@ -157,7 +165,9 @@ export default function AdminServices() {
                 </table>
               </div>
             </div>
-          ))
+          ))}
+          <Pager page={serviceList.page} pages={serviceList.pages} total={serviceList.total} onChange={serviceList.setPage} />
+          </>
         )
       )}
 
@@ -167,7 +177,7 @@ export default function AdminServices() {
             <table className="admin-table stack">
               <thead><tr><th>Reference</th><th>Service</th><th>Area</th><th>Price</th><th>Customer</th><th>Preferred</th><th>Status</th><th></th></tr></thead>
               <tbody>
-                {bookings.length === 0 ? <tr><td colSpan={8}>No service requests yet.</td></tr> : bookings.map((b) => (
+                {bookings.length === 0 ? <tr><td colSpan={8}>No service requests yet.</td></tr> : bookingList.rows.map((b) => (
                   <tr key={b.id}>
                     <td data-label="Reference" className="mono">{b.bookingNumber}<div className="muted">{formatDate(b.createdAt).split(",")[0]}</div></td>
                     <td data-label="Service" className="cell-name">{b.serviceName}</td>
@@ -188,6 +198,7 @@ export default function AdminServices() {
               </tbody>
             </table>
           </div>
+          <Pager page={bookingList.page} pages={bookingList.pages} total={bookingList.total} onChange={bookingList.setPage} />
         </div>
       )}
 

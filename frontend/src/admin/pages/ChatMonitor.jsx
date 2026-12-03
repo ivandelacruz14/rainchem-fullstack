@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import client from "../../api/client";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatDate } from "../../utils/format";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const TABS = [["all", "All"], ["unanswered", "Unanswered"], ["resolved", "Resolved"]];
 
@@ -70,6 +72,9 @@ export default function ChatMonitor() {
   const [reviewing, setReviewing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // Newest conversation first, ten to a page.
+  const newestLogs = useMemo(() => newestFirst(data?.logs, "createdAt"), [data]);
+  const logList = usePaged(newestLogs, { resetKey: `${view}|${search}` });
 
   const load = useCallback(() => {
     client.get("/api/admin/chat-monitor", { params: { view, search: search || undefined } })
@@ -132,7 +137,7 @@ export default function ChatMonitor() {
         {logs.length === 0 ? (
           <p style={{ color: "var(--soft)" }}>{search ? "No questions match." : "Nothing here yet. Once users chat on the storefront, their questions appear here."}</p>
         ) : (
-          logs.map((log) => {
+          logList.rows.map((log) => {
             const b = badge(log);
             return (
               <div className="monitor-row" key={log.id}>
@@ -152,6 +157,7 @@ export default function ChatMonitor() {
             );
           })
         )}
+        <Pager page={logList.page} pages={logList.pages} total={logList.total} onChange={logList.setPage} />
       </div>
 
       {reviewing && <ReviewDialog logId={reviewing} canLiveChat={can("livechat")} onClose={() => setReviewing(null)} onResolve={(log) => setResolved(log, !log.adminResolved)} />}

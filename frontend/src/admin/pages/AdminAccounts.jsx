@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import client from "../../api/client";
 import { formatDate, validatePassword } from "../../utils/format";
 import { useToast } from "../../context/ToastContext";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 import PasswordInput from "../../components/PasswordInput";
 
@@ -57,6 +59,9 @@ export default function AdminAccounts() {
   const [dialog, setDialog] = useState(null); // {type: create|edit|password|delete, account?}
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  // Newest account first, ten to a page.
+  const newestAdmins = useMemo(() => newestFirst(admins, "createdAt"), [admins]);
+  const accountList = usePaged(newestAdmins);
 
   function load() {
     client.get("/api/admin/auth/accounts").then((res) => {
@@ -146,7 +151,7 @@ export default function AdminAccounts() {
           <table className="admin-table stack">
             <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Access</th><th>Status</th><th>Created</th><th></th></tr></thead>
             <tbody>
-              {admins.map((a) => (
+              {accountList.rows.map((a) => (
                 <tr key={a.id}>
                   <td data-label="Name" className="cell-name">{a.name}{a.id === me?.id && <span className="muted"> (you)</span>}</td>
                   <td data-label="Email" className="cell-wrap">{a.email}</td>
@@ -173,6 +178,7 @@ export default function AdminAccounts() {
             </tbody>
           </table>
         </div>
+        <Pager page={accountList.page} pages={accountList.pages} total={accountList.total} onChange={accountList.setPage} />
       </div>
 
       {dialog && (

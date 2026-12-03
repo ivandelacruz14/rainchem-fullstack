@@ -23,9 +23,9 @@ def _fail(message, status=400):
 def _page():
     try:
         page = max(1, int(request.args.get("page", 1)))
-        per_page = min(MAX_PAGE, max(5, int(request.args.get("per_page", 25))))
+        per_page = min(MAX_PAGE, max(5, int(request.args.get("per_page", 10))))
     except ValueError:
-        page, per_page = 1, 25
+        page, per_page = 1, 10
     return page, per_page
 
 

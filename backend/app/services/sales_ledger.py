@@ -214,7 +214,7 @@ def sorted_query(query, args):
 def page_of(args):
     try:
         page = max(1, int(args.get("page", 1)))
-        per_page = min(100, max(5, int(args.get("per_page", 25))))
+        per_page = min(100, max(5, int(args.get("per_page", 10))))
     except ValueError:
         raise dates.ReportError("Page numbers must be whole numbers")
     return page, per_page

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import client from "../../api/client";
 import { formatDate } from "../../utils/format";
 import AccountTypeDialog from "../AccountTypeDialog";
+import Pager from "../../components/Pager";
+
 
 export default function Users() {
   const [summary, setSummary] = useState(null);
@@ -12,6 +14,8 @@ export default function Users() {
   const [selected, setSelected] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
 
   useEffect(() => {
     setRevealed(false);
@@ -19,10 +23,17 @@ export default function Users() {
   }, []);
 
   useEffect(() => {
-    if (revealed) {
-      client.get("/api/admin/users", { params: { search } }).then((res) => setUsers(res.data.users));
-    }
-  }, [revealed, search]);
+    if (!revealed) return undefined;
+    // Ten customers at a time, newest first.
+    const timer = setTimeout(() => {
+      client.get("/api/admin/users", { params: { search, page, perPage: 10 } }).then((res) => {
+        setUsers(res.data.users);
+        setMeta(res.data.page || null);
+        if (res.data.users.length === 0 && page > 1) setPage(page - 1);
+      });
+    }, search ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [revealed, search, page]);
 
   async function openDetail(userId) {
     const res = await client.get(`/api/admin/users/${userId}`);
@@ -63,7 +74,7 @@ export default function Users() {
             <div className="panel-head">
               <div className="search-input">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-                <input placeholder="Search users..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                <input placeholder="Search users..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
               </div>
               <button className="btn btn-sm btn-outline" onClick={() => setRevealed(false)}>Hide Customer List</button>
             </div>
@@ -106,6 +117,7 @@ export default function Users() {
                 </tbody>
               </table>
             </div>
+            {meta && <Pager page={meta.page} pages={meta.pages} total={meta.total} onChange={setPage} />}
           </>
         )}
       </div>

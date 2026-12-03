@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import client from "../../api/client";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 import { useToast } from "../../context/ToastContext";
 import { formatDate } from "../../utils/format";
 import RequestDialog from "../approvals/RequestDialog";
+import Pager from "../../components/Pager";
+import usePaged, { newestFirst } from "../../hooks/usePaged";
 
 const TABS = [["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Rejected"], ["cancelled", "Cancelled"]];
 
@@ -13,6 +15,9 @@ export default function Approvals() {
   const [status, setStatus] = useState("pending");
   const [requests, setRequests] = useState(null);
   const [openId, setOpenId] = useState(null);
+  // Newest request first, ten to a page.
+  const newestRequests = useMemo(() => newestFirst(requests, "createdAt"), [requests]);
+  const requestList = usePaged(newestRequests, { resetKey: status });
 
   function load() {
     client.get("/api/admin/approvals", { params: { status } })
@@ -56,7 +61,7 @@ export default function Approvals() {
                 <tr><td colSpan={5}>Loading...</td></tr>
               ) : requests.length === 0 ? (
                 <tr><td colSpan={5}>Nothing here.</td></tr>
-              ) : requests.map((r) => (
+              ) : requestList.rows.map((r) => (
                 <tr key={r.id}>
                   <td data-label="Request" className="cell-name">{r.kindLabel}<div className="muted">{r.targetName}</div></td>
                   <td data-label="Asked by">{r.requestedBy.name}<div className="muted">{r.requestedBy.role}</div></td>
@@ -72,6 +77,7 @@ export default function Approvals() {
             </tbody>
           </table>
         </div>
+        <Pager page={requestList.page} pages={requestList.pages} total={requestList.total} onChange={requestList.setPage} />
       </div>
 
       {openId && <RequestDialog requestId={openId} isHead={Boolean(admin?.isHead)} onClose={() => setOpenId(null)} onChanged={changed} />}
