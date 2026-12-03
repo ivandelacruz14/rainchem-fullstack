@@ -8,6 +8,7 @@ from flask import Blueprint, current_app, jsonify
 from sqlalchemy import inspect, text
 
 from app.extensions import db
+from app.services import error_log
 from app.utils.auth_decorators import require_permission
 
 admin_diagnostics_bp = Blueprint("admin_diagnostics", __name__, url_prefix="/api/admin/diagnostics")
@@ -113,3 +114,17 @@ def report():
         "options": options,
         "problems": problems,
     })
+
+
+@admin_diagnostics_bp.get("/errors")
+@require_permission("diagnostics")
+def recent_errors():
+    """Recent server errors with personal details removed. Empty again after a server restart."""
+    return jsonify({"errors": error_log.recent()})
+
+
+@admin_diagnostics_bp.post("/errors/clear")
+@require_permission("diagnostics")
+def clear_errors():
+    error_log.clear()
+    return jsonify({"ok": True})

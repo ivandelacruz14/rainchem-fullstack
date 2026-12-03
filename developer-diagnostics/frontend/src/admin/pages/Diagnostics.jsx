@@ -16,6 +16,7 @@ export default function Diagnostics() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState([]);
 
   function load() {
     setLoading(true);
@@ -23,6 +24,11 @@ export default function Diagnostics() {
       .then((r) => { setData(r.data); setError(""); })
       .catch((err) => setError(err.response?.data?.error || "The report could not be loaded. The server may be waking up; try again in a minute."))
       .finally(() => setLoading(false));
+    client.get("/api/admin/diagnostics/errors").then((r) => setErrors(r.data.errors)).catch(() => {});
+  }
+
+  function clearErrors() {
+    client.post("/api/admin/diagnostics/errors/clear").then(() => setErrors([])).catch(() => {});
   }
   useEffect(load, []);
 
@@ -59,6 +65,32 @@ export default function Diagnostics() {
                 </tbody>
               </table>
             </div>
+          )}
+
+          <h3>Recent server errors</h3>
+          {errors.length === 0 ? (
+            <div className="alert alert-success">No errors recorded since the server last started.</div>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Last seen (UTC)</th><th>Times</th><th>Where</th><th>Error</th><th>Likely cause</th></tr></thead>
+                  <tbody>
+                    {errors.map((e, i) => (
+                      <tr key={i}>
+                        <td>{e.lastSeen.replace("T", " ")}</td>
+                        <td>{e.count}</td>
+                        <td>{e.route}{e.location && <><br /><small>{e.location}</small></>}</td>
+                        <td><strong>{e.type}</strong><br /><small>{e.message}</small></td>
+                        <td>{e.hint || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p><button type="button" className="btn btn-outline btn-sm" onClick={clearErrors}>Clear list</button>{" "}
+                <small>Personal details are removed. The list resets when the server restarts or sleeps.</small></p>
+            </>
           )}
 
           <h3>Configuration</h3>
