@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import db
 from app.models import Service, ServiceBooking, User
@@ -100,16 +100,23 @@ def create_booking():
     db.session.add(booking)
     db.session.commit()
 
+    result = booking.to_dict()  # read it now, before anything else can touch the session
     if booking.customer_email:
-        send_email(
-            booking.customer_email, f"Service request received - {booking.booking_number}",
-            f"Hi {name},\n\nWe received your request for {service.name} in {area.area_name} "
-            f"(PHP {float(area.price):.2f}). Our team will confirm it with you. "
-            "Payment is arranged when the service is done.\n\n"
-            f"Reference: {booking.booking_number}",
-            user_id=user.id,
-        )
-    return jsonify({"booking": booking.to_dict()}), 201
+        # The booking is already saved. If the email or its log fails, the customer must still see success,
+        # otherwise they send the request again and the office gets duplicates.
+        try:
+            send_email(
+                booking.customer_email, f"Service request received - {booking.booking_number}",
+                f"Hi {name},\n\nWe received your request for {service.name} in {area.area_name} "
+                f"(PHP {float(area.price):.2f}). Our team will confirm it with you. "
+                "Payment is arranged when the service is done.\n\n"
+                f"Reference: {booking.booking_number}",
+                user_id=user.id,
+            )
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception("Booking %s was saved but its email could not be sent", result["bookingNumber"])
+    return jsonify({"booking": result}), 201
 
 
 @services_bp.get("/bookings")

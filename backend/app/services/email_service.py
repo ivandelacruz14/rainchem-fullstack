@@ -91,6 +91,12 @@ def send_email(to_email, subject, body, user_id=None, sensitive=False):
             print(f"SUBJECT: {subject}\n{body}\n", flush=True)
 
     stored_body = "[content not stored: contains a private link or code]" if sensitive else body
-    db.session.add(Notification(user_id=user_id, channel="email", subject=subject, body=stored_body))
-    db.session.commit()
+    try:
+        db.session.add(Notification(user_id=user_id, channel="email", subject=subject, body=stored_body))
+        db.session.commit()
+    except Exception:
+        # The log is only a record. If it cannot be written (for example the table is out of date),
+        # the email result still counts, and the cause goes to the server log.
+        db.session.rollback()
+        current_app.logger.exception("The email log could not be saved")
     return sent

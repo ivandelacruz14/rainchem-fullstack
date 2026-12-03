@@ -108,3 +108,19 @@ def test_booking_status_flow_and_customer_cancel(client, make_admin, admin_login
     assert client.post(url, headers=ah, json={"status": "confirmed"}).status_code == 200
     assert client.post(f"/api/services/bookings/{b['id']}/cancel", headers=h).status_code == 400
     assert client.post(url, headers=ah, json={"status": "completed"}).status_code == 200
+
+
+def test_a_booking_is_confirmed_even_if_its_email_cannot_be_sent_or_logged(client, make_admin, admin_login, make_user, user_login, monkeypatch):
+    from app.models import ServiceBooking
+    make_admin()
+    service = create(client, admin_login("head@example.com"))
+    make_user()
+    h = user_login("customer@example.com")
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("mail down")
+
+    monkeypatch.setattr("app.routes.services.send_email", broken)
+    r = client.post("/api/services/bookings", headers=h, json=booking_body(service, email="customer@example.com"))
+    assert r.status_code == 201 and r.get_json()["booking"]["bookingNumber"]
+    assert ServiceBooking.query.count() == 1
