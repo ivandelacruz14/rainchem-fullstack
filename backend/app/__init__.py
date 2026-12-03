@@ -46,6 +46,9 @@ def create_app(config_class=Config):
             return error
         app.logger.exception("Unhandled error on %s", error.__class__.__name__)
         db.session.rollback()
+        from flask import request
+        from app.services import error_log
+        error_log.record(error, request.method, request.path)
         return jsonify({"error": "The server ran into a problem. Please try again in a moment."}), 500
 
     @app.get("/api/health")

@@ -57,6 +57,7 @@ import InventoryAlerts from "./admin/pages/InventoryAlerts";
 import ProductKnowledge from "./admin/pages/ProductKnowledge";
 import LiveChat from "./admin/pages/LiveChat";
 import ScopedOrders from "./admin/pages/ScopedOrders";
+import Diagnostics from "./admin/pages/Diagnostics";
 
 function TrackRedirect() {
   const { search } = useLocation();
@@ -132,6 +133,7 @@ export default function App() {
                     <Route path="live-chat" element={<PermissionRoute permission="livechat"><LiveChat /></PermissionRoute>} />
                     <Route path="approvals" element={<PermissionRoute permission="products"><Approvals /></PermissionRoute>} />
                     <Route path="sales" element={<PermissionRoute permission="products"><AdminSales /></PermissionRoute>} />
+                    <Route path="diagnostics" element={<PermissionRoute permission="diagnostics"><Diagnostics /></PermissionRoute>} />
                     <Route path="payments" element={<PermissionRoute headOnly><PaymentSettings /></PermissionRoute>} />
                   </Route>
                 </Routes>
